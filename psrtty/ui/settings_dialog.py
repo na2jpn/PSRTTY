@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..audio_engine import AudioEngine
+from ..audio_devices import configure_identification, identification_selection, find_selected_device
 from ..tx_level import level_to_gain, gain_to_level
 from ..civ import CIVController, connect_configured
 from ..radio import create_controller, validate_radio
@@ -208,6 +209,7 @@ class SettingsDialog(FSKSettingsMixin, QDialog):
         self.working['audio'].update(input_device=self.audio_in.currentData() or 'AUTO',
                                      output_device=self.audio_out.currentData() or 'AUTO',
                                      rx_gain=self.rx_gain.value()/100, tx_gain=self._tx_gain_value())
+        configure_identification(self.working['audio'], self.identify_audio_by_name.isChecked())
         if fsk_enabled(self.working):
             self.working['fsk'].update(self._fsk_values())
             self.working['radio']['fsk_mode']=self.working['fsk']['mode']
@@ -254,6 +256,7 @@ class SettingsDialog(FSKSettingsMixin, QDialog):
         new['radio']['tx_method']='afsk'
         new['audio']['input_device'] = 'UNSET'
         new['audio']['output_device'] = 'UNSET'
+        configure_identification(new['audio'], False)
         new['audio'].pop('alc_calibration', None)
         self.working_profiles.append(new)
         page = QWidget(); page.setLayout(QVBoxLayout())
@@ -527,12 +530,23 @@ class SettingsDialog(FSKSettingsMixin, QDialog):
         self.auto_mode.setText(tr('ui.5a1692fc86baebf3').format(mode=mode))
 
     def _audio_choices(self, combo, kind, selected):
+        by_name = self.working['audio'].get('identify_by_name') is True
+        selected = identification_selection(selected, by_name)
         combo.addItem(tr('ui.6213305916949e4c'), 'UNSET')
         if selected == 'AUTO': combo.addItem(tr('v115.legacy_auto'), 'AUTO')
         try:
-            for choice, label in AudioEngine.devices(kind):
+            devices = AudioEngine.devices(kind)
+            if isinstance(selected, dict):
+                rows = [dict(index=i, name=c.get('name', ''), choice=c) for i, (c, _) in enumerate(devices)]
+                try:
+                    matched = find_selected_device(rows, selected, kind)
+                    selected = identification_selection(matched['choice'], by_name)
+                except ValueError:
+                    pass  # Keep the saved unavailable/ambiguous choice visible.
+            for choice, label in devices:
+                choice = identification_selection(choice, by_name)
                 combo.addItem(label, choice)
-                if isinstance(choice, dict) and isinstance(selected, dict) and all(choice.get(k) == selected.get(k) for k in ('backend', 'id', 'kind')):
+                if not by_name and isinstance(choice, dict) and isinstance(selected, dict) and all(choice.get(k) == selected.get(k) for k in ('backend', 'id', 'kind')):
                     selected = choice
         except Exception as exc:
             self.audio_error = tr(str(exc))
@@ -681,14 +695,17 @@ class SettingsDialog(FSKSettingsMixin, QDialog):
         old = deepcopy(self.store.data)
         try:
             self.store.data['profiles'][self.profile_index]['audio'].update(deepcopy(values))
+            configure_identification(self.store.data['profiles'][self.profile_index]['audio'], self.identify_audio_by_name.isChecked())
             if self.profile_index == self.store.data['active_profile']:
                 self.store.data['audio'].update(deepcopy(values))
+                configure_identification(self.store.data['audio'], self.identify_audio_by_name.isChecked())
             self.store.save()
         except Exception:
             self.store.data = old
             raise
         self.working['audio'].update(deepcopy(values))
         self.working_profiles[self.profile_index]['audio'].update(deepcopy(values))
+        configure_identification(self.working_profiles[self.profile_index]['audio'], self.identify_audio_by_name.isChecked())
         if parent and self.profile_index == self.store.data['active_profile']:
             parent.audio.set_tx_gain(values['tx_gain'])
         return values['output_device']
@@ -752,6 +769,20 @@ class SettingsDialog(FSKSettingsMixin, QDialog):
         self.show_swr = QCheckBox(tr('v115.show_swr')); self.show_swr.setChecked(adv.get('show_swr', True)); form.addRow(self.show_swr)
         self.show_pwr = QCheckBox(tr('v115.show_pwr')); self.show_pwr.setChecked(adv.get('show_pwr', True)); form.addRow(self.show_pwr)
 
+        audio_group = QGroupBox(tr('audio.identification_title'))
+        audio_layout = QVBoxLayout(audio_group)
+        self.identify_audio_by_name = QCheckBox(tr('audio.identify_by_name'))
+        self.identify_audio_by_name.setChecked(self.working['audio'].get('identify_by_name') is True)
+        self.identify_audio_by_name.toggled.connect(self._audio_identification_changed)
+        audio_layout.addWidget(self.identify_audio_by_name)
+        audio_note = QLabel(tr('audio.identification_note'))
+        audio_note.setWordWrap(True); audio_note.setObjectName('helpText')
+        audio_layout.addWidget(audio_note)
+        audio_warning = QLabel(tr('audio.identification_warning'))
+        audio_warning.setWordWrap(True); audio_warning.setStyleSheet('color: #b02b20;')
+        audio_layout.addWidget(audio_warning)
+        root.addWidget(audio_group)
+
         def shift_changed(v):
             self.space.blockSignals(True); self.space.setValue(self.mark.value() + v); self.space.blockSignals(False)
         self.shift.valueChanged.connect(shift_changed)
@@ -779,6 +810,18 @@ class SettingsDialog(FSKSettingsMixin, QDialog):
         self.invert.setChecked(d["invert"]); self._select_data(self.spec_width, d["spectrum_width_hz"])
         self.tune_tol.setValue(d["auto_tune_tolerance_hz"])
         self.show_swr.setChecked(True); self.show_pwr.setChecked(True)
+        self.identify_audio_by_name.setChecked(False)
+
+    def _audio_identification_changed(self, enabled):
+        configure_identification(self.working['audio'], enabled)
+        for combo, kind in ((self.audio_in, 'input'), (self.audio_out, 'output')):
+            selected = combo.currentData()
+            combo.blockSignals(True)
+            combo.clear()
+            self._audio_choices(combo, kind, selected)
+            combo.blockSignals(False)
+        self.win_input_volume.reset(); self.win_app_volume.reset()
+        self._update_audio_out_availability()
 
     def _radio_values(self):
         values = dict(self.working['radio'])
@@ -852,6 +895,7 @@ class SettingsDialog(FSKSettingsMixin, QDialog):
             return
         old=self.store.data['audio']['input_device']
         self.store.data['audio'].update(input_device=self.audio_in.currentData() or 'AUTO', rx_gain=self.rx_gain.value()/100)
+        configure_identification(self.store.data['audio'], self.identify_audio_by_name.isChecked())
         self.working['audio'].update(self.store.data['audio'])
         self.store.save()
         if parent: parent._restart_audio_input()
@@ -866,6 +910,7 @@ class SettingsDialog(FSKSettingsMixin, QDialog):
         if 'alc_calibration' in self.working['audio']:
             self.store.data['audio']['alc_calibration']=deepcopy(self.working['audio']['alc_calibration'])
         self.store.data['audio'].update(output_device=self.audio_out.currentData() or 'AUTO', tx_gain=self._tx_gain_value())
+        configure_identification(self.store.data['audio'], self.identify_audio_by_name.isChecked())
         self.working['audio'].update(self.store.data['audio'])
         self.store.save()
         self.tx_test_note.setText(tr('ui.66fc26834d7a8509'))

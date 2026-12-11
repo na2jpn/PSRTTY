@@ -1087,7 +1087,13 @@ STRINGS = {'ui.226cd94a60d1b77b': 'Manual date / time',
                  'CI-V, DTR keying; set USB Keying (RTTY)=DTR. With CI-V PTT, set USB SEND=OFF; with RTS PTT, set USB '
                  'SEND=RTS. Set USB Keying (CW)=OFF. Configure these on the radio.</p><p>FT-891: CAT uses Enhanced '
                  'COM; keying must use a separate Standard COM. Match 10-05 RTTY SHIFT PORT to DTR/RTS. Feed receive '
-                 'audio from SCU-17 or another interface to Audio IN.</p>',
+                 'audio from SCU-17 or another interface to Audio IN.</p>\n'
+                 '<h3>Audio device identification</h3><p>Identify audio devices by name — Off by default: use the '
+                 'existing device ID method. When on, this Profile selects Audio IN/OUT by the saved name. This may '
+                 'retain access after Windows or driver updates change the ID, provided the name stays the same. '
+                 'Reselect the device if its name changes. Additional audio output keeps its own identification '
+                 'method.</p><p>Devices with the same name may be confused. If several matching devices are found, '
+                 'automatic selection stops with an error. Turn name identification off and reselect Audio IN/OUT.</p>',
  'guide.1.title': 'Control',
  'guide.1.body': '<h2>Operating the radio</h2><p>Open <b>Control</b> beside the frequency. Only one window is opened; '
                  'pressing again brings it back near the main window.</p>\n'
@@ -1500,7 +1506,7 @@ STRINGS = {'ui.226cd94a60d1b77b': 'Manual date / time',
                  'PSRTTY re-sends FIGS as needed. This allows receivers with USOS enabled to read numbers such as 599 '
                  '001. It applies automatically to AFSK, FSK keying and direct TX; no extra setting is required. '
                  'Receivers without USOS remain supported.</p>',
- 'about.body': '<h2>PSRTTY 1.34</h2>\n'
+ 'about.body': '<h2>PSRTTY 1.35</h2>\n'
                '<p>RTTY contest communication software built with Python / PySide6.</p>\n'
                '<p>Uses ICOM CI-V and USB Audio for RTTY reception, transmission, macros and QSO logging.</p>\n'
                '<p>Selected Yaesu and Kenwood models use Hamlib CAT control.</p>\n'
@@ -1527,7 +1533,12 @@ STRINGS = {'ui.226cd94a60d1b77b': 'Manual date / time',
                'Third-party components retain their own licenses.</p><p><a '
                'href="https://github.com/na2jpn/PSRTTY">Source: github.com/na2jpn/PSRTTY</a></p><h3>Third-party '
                'libraries</h3>',
- 'history.body': '2026-11-18  Ver1.34\n'
+ 'history.body': '2026-12-11  Ver1.35\n'
+                 '・Added an optional Audio IN/OUT name identification setting for each Profile in Advanced settings. '
+                 'The existing method remains the default. Devices are not selected automatically when several have '
+                 'the same name.\n'
+                 '\n'
+                 '2026-11-18  Ver1.34\n'
                  '・Added digital signatures using a code signing certificate to the Windows executables.\n'
                  '\n'
                  '2026-11-04  Ver1.33\n'
@@ -2884,4 +2895,15 @@ STRINGS = {'ui.226cd94a60d1b77b': 'Manual date / time',
                     'and applicable law.</p><p>The other tabs contain the full GPL, the common Japanese/English '
                     'policy, and distribution and third-party notices, available offline. Third-party components '
                     'retain their respective licenses.</p><p><a '
-                    'href="https://github.com/na2jpn/PSRTTY">github.com/na2jpn/PSRTTY</a></p>'}
+                    'href="https://github.com/na2jpn/PSRTTY">github.com/na2jpn/PSRTTY</a></p>',
+ 'audio.identification_title': 'Audio device identification',
+ 'audio.identify_by_name': 'Identify audio devices by name',
+ 'audio.identification_note': 'Off by default: use the existing device ID method. When on, this Profile selects Audio '
+                              'IN/OUT by the saved name. This may retain access after Windows or driver updates change '
+                              'the ID, provided the name stays the same. Reselect the device if its name changes. '
+                              'Additional audio output keeps its own identification method.',
+ 'audio.identification_warning': 'Devices with the same name may be confused. If several matching devices are found, '
+                                 'automatic selection stops with an error. Turn name identification off and reselect '
+                                 'Audio IN/OUT.',
+ 'audio.name_ambiguous': 'More than one audio device has the same name: {name}. Turn off name identification in '
+                         'Advanced settings and reselect the audio device.'}

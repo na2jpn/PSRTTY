@@ -1,6 +1,6 @@
 # 開発・現行仕様・引き継ぎ
 
-対象：PSRTTY 1.34。バージョンの正本はpsrtty/__init__.py。8言語の表示文はlanguage/*.json、
+対象：PSRTTY 1.35。バージョンの正本はpsrtty/__init__.py。8言語の表示文はlanguage/*.json、
 埋め込み英語はvalidate_languages.py --generateで生成します。受信文・マクロ・機種ID・ログを翻訳しません。
 
 # 開発ルール
@@ -80,6 +80,24 @@ https://github.com/nextzlog/zmax/tree/69b6accfffd1b21ac8ed1e3f0c4a02d55f3ca573/c
 実機検証記録は開発資料へ残し、報告で仕様との差異が分かった場合は修正します。
 FSKの案内はUSBケーブル1本で使える場合を黒、外部機器が必要な場合を青、直接FSK非対応でAFSKを使う場合だけ赤にします。
 端子接続を説明するときは「USBケーブル接続」と明記し、SSBのUSBモードとの混同を防ぎます。実機のメニュー名・モード名・デバイス名は改変しません。
+
+## オーディオ機器の識別（1.35）
+
+Profileのaudio.identify_by_nameは初期値false。既存設定・新規設定・追加Profileは従来のID照合です。
+ONの場合だけ、主Audio IN/OUTの選択辞書にmatch_by_name=trueを付け、同じbackend・方向・名称の
+有効な候補が1件である場合に選択します。IDが生きていても同名が複数ならエラーです。
+曖昧な候補、名称変更、未選択からの既定デバイスへの置換は行いません。名前の番号や記号を除去しません。
+入力開始、通常／ダイレクト／オフライン送信、設定内テスト、Windows音量操作は同じresolve_deviceを使用します。
+追加音声出力・FSKのCOM選択・IQ入力の識別方法は変更しません。
+ALC校正の署名から識別方式のフラグだけを除外し、同じデバイスIDでの方式変更は校正を維持します。
+名称方式は設定画面の選択表示にも適用します。キャンセルでは保存せず、Audio IN/OUT個別保存では
+Profile共通の識別方式と両方向の選択辞書を整合させます。追加ProfileではOFFに戻します。
+
+Windows更新前後のIDは今回の報告で比較できていないため、ID変更が原因と断定しません。
+MicrosoftのEndpoint ID StringsはOS／ドライバー更新でIDが変わり得ると説明しています。
+https://learn.microsoft.com/en-us/windows/win32/coreaudio/endpoint-id-strings
+参考としてWSJTX/wsjtxのConfiguration.cppはSoundInName/SoundOutNameにdeviceNameを保存・照合します。
+方式の採用例であり、他ソフトの全バージョンの挙動を保証するものではありません。
 
 ## RYスキマー／レーダー
 

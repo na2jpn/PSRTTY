@@ -102,6 +102,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "qso": {"sent": "001", "sent_fixed": True},
     "auto_cq": {"count": 10, "interval_seconds": 7},
     "audio": {
+        "identify_by_name": False,
         "input_device": "UNSET",
         "output_device": "UNSET",
         "rx_gain": 0.5,
@@ -250,9 +251,11 @@ class ConfigStore:
 
         self._load_profiles(profile_records)
         from .secondary_audio import normalize_settings as normalize_secondary
+        from .audio_devices import configure_identification
         for profile in self.data['profiles']:
             profile['audio']['secondary'] = normalize_secondary(profile['audio'].get('secondary'))
-        self.data['audio']['secondary'] = deepcopy(self.data['profiles'][self.data['active_profile']]['audio']['secondary'])
+            configure_identification(profile['audio'], profile['audio'].get('identify_by_name') is True)
+        self.data['audio'] = deepcopy(self.data['profiles'][self.data['active_profile']]['audio'])
 
         from .udp_adif import options_checked as udp_options_checked, DEFAULT_OPTIONS as UDP_DEFAULTS
         try:self.data['udp_adif']=udp_options_checked(self.data.get('udp_adif',UDP_DEFAULTS))

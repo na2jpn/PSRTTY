@@ -64,12 +64,14 @@ class License134Tests(unittest.TestCase):
         expected = 'Windows版の実行ファイルに、コードサイニング証明書によるデジタル署名を追加しました。'
         for code in i18n.LANGUAGES:
             s = json.loads((ROOT/f'language/{code}.json').read_text(encoding='utf-8'))['strings']
-            lines = s['history.body'].split('\n\n', 1)[0].splitlines()
+            sections = s['history.body'].split('\n\n')
+            lines = next(section for section in sections if section.startswith('2026-11-18  Ver1.34\n')).splitlines()
             self.assertEqual(lines[0], '2026-11-18  Ver1.34')
             self.assertEqual(len(lines), 2)
             if code == 'ja':
                 self.assertEqual(lines[1], '・'+expected)
-        self.assertEqual((ROOT/'CHANGELOG.md').read_text(encoding='utf-8').split('\n\n')[0],
+        sections = (ROOT/'CHANGELOG.md').read_text(encoding='utf-8').split('\n\n')
+        self.assertEqual(next(section for section in sections if section.startswith('2026-11-18  Ver1.34\n')),
                          '2026-11-18  Ver1.34\n・'+expected)
 
 

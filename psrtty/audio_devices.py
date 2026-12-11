@@ -1,4 +1,4 @@
-"""Active WASAPI endpoints, stable Windows IDs, no silent device substitution."""
+"""Active audio endpoints; ID matching by default, optional unique-name matching."""
 from __future__ import annotations
 from .i18n import tr
 from collections import Counter
@@ -99,6 +99,48 @@ def _default_device_index(sd, kind):
     return None
 
 
+def identification_selection(selection, by_name=False):
+    """Carry the Profile's policy with a primary IN/OUT selection, not globally."""
+    if isinstance(selection, dict):
+        selection = dict(selection)
+        if by_name is True:
+            selection['match_by_name'] = True
+        else:
+            selection.pop('match_by_name', None)
+    return selection
+
+
+def configure_identification(audio, by_name=False):
+    """Keep saved Profile policy and primary selections consistent. Never use AUTO."""
+    audio['identify_by_name'] = by_name is True
+    for key in ('input_device', 'output_device'):
+        audio[key] = identification_selection(audio.get(key, 'UNSET'), by_name)
+
+
+def find_selected_device(rows, selection, kind):
+    """Match only the requested direction/backend. Ambiguous names always fail."""
+    if selection.get('match_by_name') is True:
+        name = selection.get('name')
+        matches = [row for row in rows if name and row['name'] == name
+                   and row['choice'].get('backend') == selection.get('backend')
+                   and row['choice'].get('kind') == selection.get('kind') == kind]
+        if len(matches) > 1:
+            raise ValueError(tr('audio.name_ambiguous').format(name=name))
+        if matches:
+            return matches[0]
+    else:
+        for row in rows:
+            if all(row['choice'].get(k) == selection.get(k) for k in ('backend', 'id', 'kind')):
+                return row
+        if sys.platform != 'win32' and selection.get('id') == selection.get('name'):
+            # Preserve the pre-existing non-Windows name-only migration.
+            matches = [row for row in rows if row['name'] == selection.get('name')
+                       and row['choice']['backend'] == selection.get('backend')]
+            if len(matches) == 1:
+                return matches[0]
+    raise ValueError(tr('ui.cbc2252c7b35b0eb').format(name=selection.get('name', '')))
+
+
 def resolve_device(sd, selection, kind):
     if selection == "UNSET":
         direction = "IN" if kind == "input" else "OUT"
@@ -121,14 +163,4 @@ def resolve_device(sd, selection, kind):
         if sys.platform == 'win32':
             raise ValueError(tr('ui.58bffeeed4b5fb81'))
         return int(selection)
-    for row in enumerate_devices(sd, kind):
-        item = row['choice']
-        if all(item.get(k) == selection.get(k) for k in ('backend', 'id', 'kind')):
-            return row['index']
-    if sys.platform != 'win32' and selection.get('id') == selection.get('name'):
-        # Migrate old name-only settings only when there is a unique match.
-        matches = [row for row in enumerate_devices(sd, kind)
-                   if row['name'] == selection.get('name') and row['choice']['backend'] == selection.get('backend')]
-        if len(matches) == 1:
-            return matches[0]['index']
-    raise ValueError(tr('ui.cbc2252c7b35b0eb').format(name=selection.get('name', '')))
+    return find_selected_device(enumerate_devices(sd, kind), selection, kind)['index']

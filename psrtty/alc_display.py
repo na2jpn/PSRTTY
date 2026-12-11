@@ -1,7 +1,10 @@
 """Shared Audio OUT / main-window ALC indication."""
 import math
+from .audio_devices import identification_selection
 
 def signature(radio,device):
+    # Identification policy is not a different audio endpoint or TX level.
+    device = identification_selection(device, False)
     return [str(radio.get(k,'')) for k in ('model','com_port','civ_baud','civ_address','ptt','stopbits','auto_data_mode')]+[str(device or 'AUTO')]
 
 def calibration_onset(audio,radio):

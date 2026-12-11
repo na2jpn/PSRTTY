@@ -13,9 +13,9 @@ function Invoke-Python {
     if ($LASTEXITCODE -ne 0) { throw "Python command failed (exit $LASTEXITCODE): $args" }
 }
 
-Write-Host "=== PSRTTY 1.34 Windows build ===" -ForegroundColor Cyan
+Write-Host "=== PSRTTY 1.35 Windows build ===" -ForegroundColor Cyan
 Invoke-Python --version
-Invoke-Python -c "from psrtty import __version__; assert __version__ == '1.34', '1.34 の実装が完了していません'"
+Invoke-Python -c "from psrtty import __version__; assert __version__ == '1.35', '1.35 の実装が完了していません'"
 if ($Sign -and -not $CertificateThumbprint) {
     throw '署名する証明書の拇印を -CertificateThumbprint または PSRTTY_SIGN_CERT_THUMBPRINT で指定してください。'
 }
@@ -42,9 +42,9 @@ if ($Sign -or $CertificateThumbprint) {
     $signArgs += @('dist\psrtty.exe', 'lib\iq\psrtty-extio32.exe', 'lib\iq\psrtty-extio64.exe')
     Invoke-Python @signArgs
 } else {
-    Write-Warning '未署名の開発用ビルドです。1.34の公開用ZIPは -Sign を指定し、署名・検証後に作成してください。'
+    Write-Warning '未署名の開発用ビルドです。1.35の公開用ZIPは -Sign を指定し、署名・検証後に作成してください。'
 }
 # Stage outside release. Never remove existing unpacked releases/user data.
 Invoke-Python package_release.py --build dist\psrtty.exe release
 Write-Host "Build complete:" -ForegroundColor Green
-Write-Host "ZIP: $(Join-Path $PSScriptRoot 'release\PSRTTY_1.34.zip')"
+Write-Host "ZIP: $(Join-Path $PSScriptRoot 'release\PSRTTY_1.35.zip')"
